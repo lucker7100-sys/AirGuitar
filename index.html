@@ -7,22 +7,25 @@
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { margin: 0; background: #181A1F; color: #ABB2BF; font-family: system-ui, -apple-system, sans-serif; height: 100dvh; overflow: hidden; }
-  .screen { display: none; flex-direction: column; height: 100dvh; padding: 14px; }
+  .screen { display: none; flex-direction: column; height: 100dvh; padding: 10px 14px; }
   .screen.active { display: flex; }
-  h1 { margin: 0 0 12px; font-size: 20px; color: #E5C07B; text-align: center; }
-  .inst-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .btn { background: #21252B; color: #ABB2BF; border: 1px solid #2C313A; border-radius: 12px; padding: 12px 8px; font-size: 14px; font-weight: 700; cursor: pointer; text-align: center; }
+  h1 { margin: 0 0 10px; font-size: 18px; color: #E5C07B; text-align: center; }
+  .inst-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .btn { background: #21252B; color: #ABB2BF; border: 1px solid #2C313A; border-radius: 10px; padding: 10px 8px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
   .btn.active { background: #283442; color: #61AFEF; border-color: #61AFEF; }
-  .song-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-  .song-card { background: #21252B; border: 1px solid #2C313A; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .song-list { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; padding-right: 2px; }
+  .song-card { background: #21252B; border: 1px solid #2C313A; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
   .song-card:active { border-color: #2ECC71; background: #252B33; }
-  .song-title { font-size: 14px; font-weight: 700; color: #E6E6E6; }
-  .song-chords { font-size: 12px; color: #61AFEF; font-weight: 600; margin-top: 3px; }
-  .stage { position: relative; flex: 1; background: #0D0F12; border-radius: 16px; overflow: hidden; border: 2px solid #2C313A; }
+  .song-title { font-size: 13px; font-weight: 700; color: #E6E6E6; }
+  .song-chords { font-size: 12px; color: #61AFEF; font-weight: 600; margin-top: 2px; }
+  .stage { position: relative; flex: 1; background: #0D0F12; border-radius: 14px; overflow: hidden; border: 2px solid #2C313A; }
   video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .hud-top { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
-  .hud-top .btn { padding: 8px 10px; font-size: 12px; }
-  .chord-banner { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(24,26,31,0.85); border: 2px solid #2ECC71; color: #2ECC71; padding: 8px 24px; border-radius: 14px; font-size: 28px; font-weight: 900; pointer-events: none; z-index: 5; }
+  .hud-top { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+  .hud-top .btn { padding: 6px 12px; font-size: 12px; }
+  .song-badge { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: #E5C07B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chord-banner { position: absolute; bottom: 12px; left: 22%; transform: translateX(-50%); background: rgba(24,26,31,0.88); border: 2px solid #2ECC71; color: #2ECC71; padding: 6px 22px; border-radius: 12px; font-size: 28px; font-weight: 900; pointer-events: none; z-index: 5; }
+  .rotate-warn { position: absolute; inset: 0; background: rgba(13,15,18,0.92); color: #E5C07B; display: none; align-items: center; justify-content: center; text-align: center; font-size: 18px; font-weight: 800; z-index: 20; padding: 20px; }
+  @media (orientation: portrait) { #stageScreen.active .rotate-warn { display: flex; } }
 </style>
 </head>
 <body>
@@ -38,12 +41,14 @@
     <div class="hud-top">
       <div class="btn" id="backBtn">⬅ Меню</div>
       <div class="btn" id="stageInstBtn">🪕 Акустика</div>
+      <div class="song-badge" id="stageSongTitle">Песня</div>
       <div class="btn active" id="modeBtn">👁 Лады</div>
     </div>
     <div class="stage" id="stageBox">
       <video id="cam" autoplay playsinline muted></video>
       <canvas id="overlay"></canvas>
       <div class="chord-banner" id="curChordLabel">Am</div>
+      <div class="rotate-warn">🔄 ПОВЕРНИ ТЕЛЕФОН ГОРИЗОНТАЛЬНО<br>(АЛЬБОМНЫЙ РЕЖИМ)</div>
     </div>
   </div>
 <script>
@@ -143,7 +148,7 @@ const ctx2d = overlay.getContext('2d');
 const curChordLabel = document.getElementById('curChordLabel');
 
 const procCanvas = document.createElement('canvas');
-procCanvas.width = 96; procCanvas.height = 72;
+procCanvas.width = 128; procCanvas.height = 72;
 const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
 let prevFrame = null, camStream = null, loopId = null;
 let lastStrumTime = 0, prevRightY = 0.5, strumFlash = 0;
@@ -168,16 +173,29 @@ function setChordIndex(idx) {
   }
 }
 
+async function lockLandscape() {
+  try {
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch (e) {}
+}
+
 async function openStage(song) {
   curSong = song;
   curChordIdx = 0;
   curChordLabel.textContent = curSong.chords[0];
+  document.getElementById('stageSongTitle').textContent = song.title;
   initAudio();
   menuScreen.classList.remove('active');
   stageScreen.classList.add('active');
   document.getElementById('stageInstBtn').textContent = curInstrument === 'acoustic' ? '🪕 Акустика' : '⚡ Электро';
+  await lockLandscape();
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 360 }, audio: false });
     cam.srcObject = camStream;
   } catch (err) {
     curChordLabel.textContent = curSong.chords[0] + ' (Тач)';
@@ -188,38 +206,38 @@ async function openStage(song) {
 }
 
 function trackLoop() {
-  const w = overlay.width = overlay.clientWidth || 360;
-  const h = overlay.height = overlay.clientHeight || 640;
+  const w = overlay.width = overlay.clientWidth || 640;
+  const h = overlay.height = overlay.clientHeight || 360;
   ctx2d.clearRect(0, 0, w, h);
 
   if (cam.readyState >= 2) {
-    procCtx.drawImage(cam, 0, 0, 96, 72);
-    const frame = procCtx.getImageData(0, 0, 96, 72).data;
+    procCtx.drawImage(cam, 0, 0, 128, 72);
+    const frame = procCtx.getImageData(0, 0, 128, 72).data;
     if (prevFrame) {
       let lx = 0, lw = 0, ry = 0, rw = 0;
       for (let y = 0; y < 72; y++) {
-        for (let x = 0; x < 96; x++) {
-          const i = (y * 96 + x) * 4;
+        for (let x = 0; x < 128; x++) {
+          const i = (y * 128 + x) * 4;
           const diff = Math.abs(frame[i] - prevFrame[i]) + Math.abs(frame[i + 1] - prevFrame[i + 1]);
           if (diff > 55) {
-            if (x < 48) { lx += x * diff; lw += diff; }
+            if (x < 68) { lx += x * diff; lw += diff; }
             else { ry += y * diff; rw += diff; }
           }
         }
       }
-      if (lw > 1200) {
-        const normX = (lx / lw) / 48;
+      if (lw > 1400) {
+        const normX = (lx / lw) / 68;
         setChordIndex(Math.floor(normX * curSong.chords.length));
       }
-      if (rw > 1400) {
+      if (rw > 1500) {
         const normY = (ry / rw) / 72;
         const now = performance.now();
-        if (now - lastStrumTime > 170) {
-          if (prevRightY < 0.56 && normY >= 0.56) {
-            strumChord('down', Math.min(1.4, (normY - prevRightY) * 6));
+        if (now - lastStrumTime > 165) {
+          if (prevRightY < 0.55 && normY >= 0.55) {
+            strumChord('down', Math.min(1.4, (normY - prevRightY) * 5.5));
             lastStrumTime = now; strumFlash = 1.0;
-          } else if (prevRightY > 0.56 && normY <= 0.56) {
-            strumChord('up', Math.min(1.2, (prevRightY - normY) * 5));
+          } else if (prevRightY > 0.55 && normY <= 0.55) {
+            strumChord('up', Math.min(1.2, (prevRightY - normY) * 4.5));
             lastStrumTime = now; strumFlash = 1.0;
           }
         }
@@ -236,7 +254,7 @@ function drawOverlay(w, h) {
   if (!debugMode) return;
 
   const chords = curSong.chords;
-  const halfW = w * 0.52;
+  const halfW = w * 0.54;
   const zoneW = halfW / chords.length;
 
   ctx2d.save();
@@ -247,29 +265,29 @@ function drawOverlay(w, h) {
     const x = idx * zoneW;
     const active = idx === curChordIdx;
     ctx2d.fillStyle = active ? 'rgba(46, 204, 113, 0.26)' : 'rgba(24, 26, 31, 0.35)';
-    ctx2d.strokeStyle = active ? '#2ECC71' : 'rgba(97, 175, 239, 0.45)';
+    ctx2d.strokeStyle = active ? '#2ECC71' : 'rgba(97, 175, 239, 0.5)';
     ctx2d.lineWidth = active ? 3 : 1.5;
-    ctx2d.fillRect(x + 3, 12, zoneW - 6, h * 0.42);
-    ctx2d.strokeRect(x + 3, 12, zoneW - 6, h * 0.42);
+    ctx2d.fillRect(x + 4, 10, zoneW - 8, h * 0.62);
+    ctx2d.strokeRect(x + 4, 10, zoneW - 8, h * 0.62);
 
     ctx2d.fillStyle = active ? '#2ECC71' : '#ABB2BF';
-    ctx2d.font = 'bold 20px system-ui, sans-serif';
+    ctx2d.font = 'bold 22px system-ui, sans-serif';
     ctx2d.textAlign = 'center';
-    ctx2d.fillText(ch, x + zoneW / 2, 42);
+    ctx2d.fillText(ch, x + zoneW / 2, 40);
   });
 
-  const strumY = h * 0.56;
-  ctx2d.strokeStyle = strumFlash > 0 ? `rgba(229, 192, 123, ${0.4 + strumFlash * 0.6})` : 'rgba(97, 175, 239, 0.7)';
-  ctx2d.lineWidth = strumFlash > 0 ? 6 : 3;
+  const strumY = h * 0.55;
+  ctx2d.strokeStyle = strumFlash > 0 ? `rgba(229, 192, 123, ${0.4 + strumFlash * 0.6})` : 'rgba(97, 175, 239, 0.75)';
+  ctx2d.lineWidth = strumFlash > 0 ? 7 : 3;
   ctx2d.beginPath();
-  ctx2d.moveTo(halfW, strumY);
-  ctx2d.lineTo(w - 10, strumY);
+  ctx2d.moveTo(halfW + 8, strumY);
+  ctx2d.lineTo(w - 12, strumY);
   ctx2d.stroke();
 
   ctx2d.fillStyle = '#E5C07B';
-  ctx2d.font = 'bold 13px system-ui, sans-serif';
+  ctx2d.font = 'bold 14px system-ui, sans-serif';
   ctx2d.textAlign = 'right';
-  ctx2d.fillText('ЛИНИЯ СТРУН', w - 14, strumY - 10);
+  ctx2d.fillText('ЛИНИЯ СТРУН', w - 16, strumY - 12);
   ctx2d.restore();
 }
 
@@ -295,6 +313,7 @@ document.getElementById('modeBtn').addEventListener('click', e => {
 document.getElementById('backBtn').addEventListener('click', () => {
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   if (loopId) { cancelAnimationFrame(loopId); loopId = null; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   stageScreen.classList.remove('active');
   menuScreen.classList.add('active');
 });
@@ -302,8 +321,8 @@ document.getElementById('backBtn').addEventListener('click', () => {
 document.getElementById('stageBox').addEventListener('pointerdown', e => {
   const rect = e.currentTarget.getBoundingClientRect();
   const relX = (e.clientX - rect.left) / rect.width;
-  if (relX > 0.48) {
-    const zone = Math.floor(((1 - relX) / 0.52) * curSong.chords.length);
+  if (relX > 0.46) {
+    const zone = Math.floor(((1 - relX) / 0.54) * curSong.chords.length);
     setChordIndex(zone);
   } else {
     strumChord('down', 1.0);
